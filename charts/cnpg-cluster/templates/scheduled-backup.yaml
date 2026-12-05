@@ -1,0 +1,33 @@
+{{- if .Values.backups.enabled }}
+{{- $root := . }}
+{{- range .Values.backups.scheduledBackups }}
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: ScheduledBackup
+metadata:
+  name: {{ required "backups.scheduledBackups[].name is required" .name | quote }}
+  namespace: {{ $root.Values.namespace }}
+  {{- with .labels }}
+  labels:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  {{- with .annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  schedule: {{ required (printf "backups.scheduledBackups[].schedule is required for %q" .name) .schedule | quote }}
+  backupOwnerReference: {{ default "self" .backupOwnerReference | quote }}
+  cluster:
+    name: {{ $root.Values.name }}
+  {{- with .target }}
+  target: {{ . | quote }}
+  {{- end }}
+  {{- if .immediate }}
+  immediate: true
+  {{- end }}
+  {{- if .suspend }}
+  suspend: true
+  {{- end }}
+{{- end }}
+{{- end }}

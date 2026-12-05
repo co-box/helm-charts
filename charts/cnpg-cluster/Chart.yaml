@@ -3,4 +3,4 @@ name: cnpg-cluster
 description: A Helm chart for creating a CloudNativePG Cluster resource. Exposes
   all common cluster settings as values with production-ready defaults.
 type: application
-version: 0.1.0
+version: 0.2.0

@@ -34,3 +34,18 @@ spec:
   resources:
     {{- toYaml . | nindent 4 }}
   {{- end }}
+
+  {{- if .Values.backups.enabled }}
+  backup:
+    {{- with .Values.backups.retentionPolicy }}
+    {{- if not (regexMatch "^[1-9][0-9]*[dwm]$" (toString .)) }}
+    {{- fail (printf "backups.retentionPolicy must match <n>d, <n>w or <n>m (got %v)" .) }}
+    {{- end }}
+    retentionPolicy: {{ toString . | quote }}
+    {{- end }}
+    {{- with .Values.backups.target }}
+    target: {{ . | quote }}
+    {{- end }}
+    barmanObjectStore:
+      {{- include "cnpg-cluster.barmanObjectStore" . | nindent 6 }}
+  {{- end }}

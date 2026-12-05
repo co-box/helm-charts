@@ -28,6 +28,126 @@ resources:
     cpu: "50m"
     memory: "128Mi"
 
+# Backups are performed by Barman Cloud (`barmanObjectStore`): WAL files are
+# archived continuously and base backups are stored in an object store.
+#
+# Set `backups.enabled: true`, configure a destination and supply credentials
+# through existing Kubernetes Secrets — the chart does not create them.
+backups:
+  enabled: false
+
+  # Retention policy for base backups and WAL files. Format: <n>d|w|m (days,
+  # weeks or months), e.g. "30d", "4w" or "6m".
+  retentionPolicy: "30d"
+
+  # Instance that performs backups: primary or prefer-standby.
+  target: "prefer-standby"
+
+  barmanObjectStore:
+    # Selects which credentials block below is rendered: s3, azure or google.
+    provider: "s3"
+
+    # Required. Base path in the object store, e.g.
+    # s3://my-bucket/postgres/ or gs://my-bucket/postgres/
+    destinationPath: ""
+
+    # Optional custom endpoint for S3-compatible stores (MinIO, Ceph, ...).
+    endpointURL: ""
+
+    # Optional Secret holding a CA bundle for a private object store endpoint.
+    endpointCA:
+      name: ""
+      key: "ca.crt"
+
+    # Optional Barman server name written to the object store. Defaults to the
+    # cluster name; use a unique value when sharing a bucket between clusters.
+    serverName: ""
+
+    # How bucket names appear in S3 requests: auto, virtual or path. Requires
+    # s3 credentials and Barman 3.18 or later.
+    s3AddressingStyle: ""
+
+    # Optional tags added to backup/WAL objects and history files.
+    tags: {}
+    historyTags: {}
+
+    # WAL archiving options.
+    wal:
+      compression: "gzip" # "", gzip, bzip2, lz4, snappy, xz or zstd
+      encryption: ""      # "", AES256 or aws:kms
+      maxParallel: 1
+
+    # Base backup options.
+    data:
+      compression: "gzip" # "", gzip, bzip2, lz4, snappy or zstd
+      encryption: ""      # "", AES256 or aws:kms
+      jobs: 2
+      immediateCheckpoint: false
+
+    # S3 / S3-compatible object store. Used when provider is "s3".
+    s3:
+      # Secret key holding the AWS region, e.g. us-east-1.
+      region:
+        name: ""
+        key: ""
+      # Use the instance's IAM role instead of static access keys.
+      inheritFromIAMRole: false
+      accessKeyId:
+        name: ""
+        key: "ACCESS_KEY_ID"
+      secretAccessKey:
+        name: ""
+        key: "ACCESS_SECRET_KEY"
+      sessionToken:
+        name: ""
+        key: ""
+      # Secret key holding a base64-encoded 256-bit AES key for SSE-C. Cannot
+      # be combined with data/wal encryption.
+      sseCustomerKey:
+        name: ""
+        key: ""
+
+    # Azure Blob Storage. Used when provider is "azure".
+    azure:
+      inheritFromAzureAD: false
+      useDefaultAzureCredentials: false
+      connectionString:
+        name: ""
+        key: ""
+      storageAccount:
+        name: ""
+        key: ""
+      storageKey:
+        name: ""
+        key: ""
+      storageSasToken:
+        name: ""
+        key: ""
+
+    # Google Cloud Storage. Used when provider is "google".
+    google:
+      gkeEnvironment: false
+      applicationCredentials:
+        name: ""
+        key: ""
+
+    # Additional raw fields merged into spec.backup.barmanObjectStore. Use this
+    # for options not exposed above (e.g. data.additionalCommandArgs) or to
+    # override generated values.
+    extra: {}
+
+  # Scheduled base backups. Each entry creates a ScheduledBackup resource.
+  # `schedule` uses the six-field cron format (seconds included).
+  scheduledBackups:
+    - name: daily-backup
+      schedule: "0 0 0 * * *" # daily at midnight
+      backupOwnerReference: "self" # none, self or cluster
+      immediate: false
+      suspend: false
+      target: "" # optional; defaults to backups.target
+      labels: {}
+      annotations: {}
+
 # PostgreSQL server parameters (postgresql.conf)
 postgresql:
   parameters:
